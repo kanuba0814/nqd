@@ -1,0 +1,54 @@
+{
+  "_doc": "nqd profiles for debian-ai (design: docs/design/nqd.md). One backend holds the GPU at a time; fillers use what is left. Numbers marked null are measured in P0.",
+  "node": "debian-ai",
+  "listen": ["127.0.0.1"],
+  "port": 8090,
+  "gpu": { "index": 0, "reserve_mib": 512 },
+  "idle_secs": 600,
+  "filler_idle_secs": 60,
+  "night": { "from": "01:00", "to": "08:00" },
+  "approval_timeout_s": 300,
+  "backends": {
+    "qwen-vision3": {
+      "model": "qwen3.8-27b-local", "aliases": ["qwen3.8-27b", "qwen", "qwen-local", "ninfer-local"],
+      "unit": "ninfer-local.service", "scope": "system", "url": "http://127.0.0.1:8091",
+      "caps": ["text", "code", "tools", "vision"], "ctx": 65536, "lanes": 3,
+      "vram_mib": 19000, "ram_mib": 7000, "cold_start_s": 30, "prefill_tps": 350, "state": "stable"
+    },
+    "qwen-kvmem1": {
+      "model": "qwen3.8-27b-kvmem", "aliases": ["kvmem", "ninfer-kvmem"],
+      "unit": "ninfer-kvmem.service", "scope": "system", "url": "http://127.0.0.1:8092",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": 262144, "lanes": 1,
+      "vram_mib": 19800, "ram_mib": 9000, "cold_start_s": 60, "prefill_tps": 150, "state": "stable"
+    },
+    "strata-coder": {
+      "model": "strata-coder", "aliases": ["strata", "qwen3.8-flash-next-coder"],
+      "unit": "strata-coder.service", "scope": "user", "url": "http://127.0.0.1:8093",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": null, "lanes": 1,
+      "vram_mib": null, "ram_mib": 24000, "cold_start_s": null, "prefill_tps": null, "state": "testing"
+    },
+    "strata-q2": {
+      "model": "strata-q2", "aliases": ["qwen3.8-flash-next"],
+      "unit": "strata-q2.service", "scope": "user", "url": "http://127.0.0.1:8094",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": null, "lanes": 1,
+      "vram_mib": null, "ram_mib": 8000, "cold_start_s": null, "prefill_tps": null, "state": "testing"
+    }
+  },
+  "fillers": {
+    "idle": { "unit": "idle-filler.service", "scope": "user", "vram_mib": 4600, "process": "idle-filler" }
+  },
+  "cloud": {
+    "cloud-luna": { "how": "pl run scout/luna-readonly --cwd REPO --task '...'  (Claude: pi-loadout skill)", "caps": ["text", "code", "tools", "long-ctx", "vision"] },
+    "cloud-sol": { "how": "pl run worker/terra-ledger --new-worktree REPO --task-file task.md --verify '...'", "caps": ["text", "code", "tools", "long-ctx", "vision"] }
+  },
+  "roles": {
+    "interactive": { "needs": [], "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "always", "priority": 3, "cloud": null },
+    "scout": { "needs": ["code"], "min_ctx": 32768, "prefer": ["qwen-vision3", "qwen-kvmem1", "strata-coder", "strata-q2"], "switch": "never", "priority": 2, "cloud": "cloud-luna" },
+    "worker": { "needs": ["code", "tools"], "prefer": ["qwen-vision3", "qwen-kvmem1", "strata-coder"], "switch": "empty", "priority": 2, "cloud": "cloud-sol" },
+    "long-read": { "needs": ["long-ctx"], "min_ctx": 131072, "prefer": ["qwen-kvmem1", "strata-coder", "strata-q2"], "switch": "idle", "priority": 2, "cloud": "cloud-luna" },
+    "vision": { "needs": ["vision"], "prefer": ["qwen-vision3"], "switch": "idle", "priority": 2, "cloud": "cloud-luna" },
+    "batch": { "needs": [], "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "idle", "priority": 1, "cloud": null },
+    "eval": { "needs": [], "prefer": [], "switch": "idle", "priority": 1, "cloud": null, "testing_ok": true },
+    "anonymous": { "needs": [], "prefer": [], "switch": "never", "priority": 1, "cloud": null }
+  }
+}

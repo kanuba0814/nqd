@@ -1,7 +1,7 @@
 # nqd: GPU scheduler + model negotiation for debian-ai (design, 2026-11-04)
 
 Status (11-04 afternoon): P1-P4 implemented and running on debian-ai (see "Implementation status" at the end);
-KV vault, Strata profiles and pi tool parity (P5) are not. Decisions still open are listed at the end.
+pi tool parity (P5) is in `pi-ext/cc.ts`; KV vault and Strata profiles are not. Open decisions are at the end.
 
 ## Why
 - The 2080 Ti 22 GB on debian-ai is shared by ninfer (18.6 GB at 64K), an idle filler job (4.5 GB), Strata (coming) and ad-hoc jobs.
@@ -225,3 +225,6 @@ gateway, `lib/system.mjs` machine access, `lib/store.mjs` SQLite, `client.mjs`, 
   start/stop policy, a GPU job, approvals from the Telegram buttons (all covered only by the fake-machine tests).
 - Differences from the design above: one port (8090) for API and gateway; the bot stays its own process; the night
   window and per-lane admission are not implemented (lanes are shared, the backend queues); KV vault not started.
+- P5 (11-04): `pi-ext/cc.ts` = todo, ask_user, bg_run/bg_output/bg_kill, task (nqd sub-agent), permission guard,
+  per-prompt git checkpoints + /rewind, /plan, /todos; +607 prompt tokens; built-in grep/find/ls off (+624). Measured
+  and checked results in docs/NOTES.md. Not done: hooks/skills examples, status line with KV/lease.

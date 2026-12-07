@@ -32,6 +32,12 @@
       "unit": "strata-q2.service", "scope": "user", "url": "http://127.0.0.1:8094",
       "caps": ["text", "code", "tools", "long-ctx"], "ctx": null, "lanes": 1,
       "vram_mib": null, "ram_mib": 8000, "cold_start_s": null, "prefill_tps": null, "state": "testing"
+    },
+    "qwen4-35b": {
+      "model": "qwen4-35b-a3b", "aliases": ["qwen4", "qwen4-35b", "qwen4-iq4_xs"],
+      "unit": "qwen4-llama.service", "scope": "user", "url": "http://127.0.0.1:8096",
+      "caps": ["text", "code", "tools", "vision", "long-ctx"], "ctx": 262144, "lanes": 2,
+      "vram_mib": 21500, "ram_mib": 6000, "cold_start_s": null, "prefill_tps": null, "state": "testing"
     }
   },
   "fillers": {

@@ -41,8 +41,12 @@ await sched.refresh();
 const listen = (process.env.NQD_LISTEN?.split(",") ?? cfg.listen);
 for (const host of listen) {
   const s = host === listen[0] ? server : createServer({ sched, adminToken, clientToken, backendKey });
-  s.listen(cfg.port, host, () => console.log(`nqd listening on ${host}:${cfg.port}${observe ? " (observe mode)" : ""}`));
-  s.on("error", (e) => console.error(`listen ${host}:${cfg.port}: ${e.message}`));
+  // At boot the Tailscale address may not exist yet (EADDRNOTAVAIL): keep retrying instead of serving only 127.0.0.1
+  // (11-30..12-08 the Telegram bridge crash-looped 38K times on exactly that).
+  const bind = () => s.listen(cfg.port, host);
+  s.on("listening", () => console.log(`nqd listening on ${host}:${cfg.port}${observe ? " (observe mode)" : ""}`));
+  s.on("error", (e) => { console.error(`listen ${host}:${cfg.port}: ${e.message}; retry in 10 s`); setTimeout(bind, 10000).unref(); });
+  bind();
 }
 sched.event("nqd", `nqd started${observe ? " in observe mode" : ""}; loaded: ${sched.snap.loaded?.id ?? "nothing"}; filler ${sched.snap.filler.on ? "on" : "off"} (${sched.fillMode})`);
 

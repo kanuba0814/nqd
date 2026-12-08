@@ -37,7 +37,25 @@
       "model": "qwen4-35b-a3b", "aliases": ["qwen4", "qwen4-35b", "qwen4-iq4_xs"],
       "unit": "qwen4-llama.service", "scope": "user", "url": "http://127.0.0.1:8096",
       "caps": ["text", "code", "tools", "vision", "long-ctx"], "ctx": 262144, "lanes": 2,
-      "vram_mib": 21500, "ram_mib": 6000, "cold_start_s": null, "prefill_tps": null, "state": "testing"
+      "vram_mib": 21500, "ram_mib": 6000, "cold_start_s": 150, "prefill_tps": 1100, "state": "testing"
+    },
+    "qwen4-strata": {
+      "model": "qwen4-35b-a3b-strata", "aliases": ["qwen4-strata", "qwen4-q4lite", "qwen4-strata-std"],
+      "unit": "qwen4-strata@std.service", "scope": "user", "url": "http://127.0.0.1:8097",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": 262144, "lanes": 2,
+      "vram_mib": 21300, "ram_mib": 10000, "cold_start_s": 130, "prefill_tps": 1500, "state": "testing"
+    },
+    "qwen4-strata-wide": {
+      "model": "qwen4-35b-a3b-strata-wide", "aliases": ["qwen4-wide"],
+      "unit": "qwen4-strata@wide.service", "scope": "user", "url": "http://127.0.0.1:8097",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": 262144, "lanes": 4,
+      "vram_mib": 21300, "ram_mib": 13000, "cold_start_s": 130, "prefill_tps": null, "state": "testing"
+    },
+    "qwen4-strata-long": {
+      "model": "qwen4-35b-a3b-strata-long", "aliases": ["qwen4-long", "qwen4-512k"],
+      "unit": "qwen4-strata@long.service", "scope": "user", "url": "http://127.0.0.1:8097",
+      "caps": ["text", "code", "tools", "long-ctx"], "ctx": 524288, "lanes": 2,
+      "vram_mib": 21300, "ram_mib": 13000, "cold_start_s": 130, "prefill_tps": null, "state": "testing"
     }
   },
   "fillers": {
@@ -49,9 +67,9 @@
   },
   "roles": {
     "interactive": { "needs": [], "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "always", "priority": 3, "cloud": null },
-    "scout": { "needs": ["code"], "min_ctx": 32768, "prefer": ["qwen-vision3", "qwen-kvmem1", "strata-coder", "strata-q2"], "switch": "never", "priority": 2, "cloud": "cloud-luna" },
-    "worker": { "needs": ["code", "tools"], "prefer": ["qwen-vision3", "qwen-kvmem1", "strata-coder"], "switch": "empty", "priority": 2, "cloud": "cloud-sol" },
-    "long-read": { "needs": ["long-ctx"], "min_ctx": 131072, "prefer": ["qwen-kvmem1", "strata-coder", "strata-q2"], "switch": "idle", "priority": 2, "cloud": "cloud-luna" },
+    "scout": { "needs": ["code"], "min_ctx": 32768, "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "never", "priority": 2, "cloud": "cloud-luna" },
+    "worker": { "needs": ["code", "tools"], "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "empty", "priority": 2, "cloud": "cloud-sol" },
+    "long-read": { "needs": ["long-ctx"], "min_ctx": 131072, "prefer": ["qwen-kvmem1"], "switch": "idle", "priority": 2, "cloud": "cloud-luna" },
     "vision": { "needs": ["vision"], "prefer": ["qwen-vision3"], "switch": "idle", "priority": 2, "cloud": "cloud-luna" },
     "batch": { "needs": [], "prefer": ["qwen-vision3", "qwen-kvmem1"], "switch": "idle", "priority": 1, "cloud": null },
     "eval": { "needs": [], "prefer": [], "switch": "idle", "priority": 1, "cloud": null, "testing_ok": true },

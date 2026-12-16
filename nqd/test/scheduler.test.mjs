@@ -82,7 +82,7 @@ test("worker lease on an empty GPU starts qwen (filler stopped first) and is gra
   assert.equal(s.store.lease(v.lease_id).status, "granted");
 });
 
-test("a human on qwen + Claude asking for kvmem with ask_owner -> approval; allow switches, deny does not", async () => {
+test("a human on qwen + Claude asking for kvmem with ask_owner -> approval; allow switches and revokes the old lease", async () => {
   const { s, sys, wait } = make({ loaded: "qwen-vision3", cache: { tokens: 41000, seconds: 117 } });
   await s.tick();
   const me = await s.requestLease({ role: "interactive", holder: "pi@laptop" });
@@ -99,6 +99,51 @@ test("a human on qwen + Claude asking for kvmem with ask_owner -> approval; allo
   assert.equal(sys.units["ninfer-kvmem.service"], "active");
   assert.equal(s.store.lease(me.lease_id).status, "revoked", "the human's lease on the old model is revoked");
   assert.equal(s.store.lease(c.lease_id).status, "granted");
+});
+
+test("ask_owner denied: nothing switches and the lease ends in conflict", async () => {
+  const { s, sys, wait } = make({ loaded: "qwen-vision3", cache: { tokens: 41000, seconds: 117 } });
+  await s.tick();
+  const me = await s.requestLease({ role: "interactive", holder: "pi@laptop" });
+  const c = await s.requestLease({ role: "long-read", holder: "claude", on_conflict: "ask_owner" });
+  assert.equal(c.status, "approval");
+  const [a] = s.store.approvals("pending");
+  const d = await s.decide(a.id, false, "telegram");
+  assert.equal(d.status, "denied");
+  await wait();
+  assert.equal(sys.units["ninfer-local.service"], "active");
+  assert.equal(sys.units["ninfer-kvmem.service"], "inactive");
+  assert.equal(s.store.lease(me.lease_id).status, "granted", "the human keeps the model");
+  assert.equal(s.store.lease(c.lease_id).status, "conflict");
+});
+
+test("an approval whose lease was released is cancelled; a late allow does not switch", async () => {
+  const { s, sys, wait } = make({ loaded: "qwen-vision3", cache: { tokens: 41000, seconds: 117 } });
+  await s.tick();
+  const me = await s.requestLease({ role: "interactive", holder: "pi@laptop" });
+  const c = await s.requestLease({ role: "long-read", holder: "claude", on_conflict: "ask_owner" });
+  const [a] = s.store.approvals("pending");
+  s.release(c.lease_id); // the sub-agent stopped waiting
+  assert.equal(s.store.approvals("pending").length, 0, "release cancels the pending approval");
+  const d = await s.decide(a.id, true, "telegram");
+  assert.ok(d.error || d.status === "cancelled");
+  await wait();
+  assert.equal(sys.units["ninfer-kvmem.service"], "inactive", "no switch for a request nobody waits for");
+  assert.equal(s.store.lease(me.lease_id).status, "granted");
+});
+
+test("decide on a lease that ended another way (expired) is cancelled, not applied", async () => {
+  const { s, sys, wait } = make({ loaded: "qwen-vision3", cache: { tokens: 41000, seconds: 117 } });
+  await s.tick();
+  await s.requestLease({ role: "interactive", holder: "pi@laptop" });
+  const c = await s.requestLease({ role: "long-read", holder: "claude", on_conflict: "ask_owner" });
+  const [a] = s.store.approvals("pending");
+  const l = s.store.lease(c.lease_id);
+  s.store.putLease({ ...l, status: "expired" });
+  const d = await s.decide(a.id, true, "telegram");
+  assert.equal(d.status, "cancelled");
+  await wait();
+  assert.equal(sys.units["ninfer-kvmem.service"], "inactive");
 });
 
 test("stop without force refuses when KV would be lost", async () => {

@@ -119,7 +119,8 @@ async function call(name, a) {
       const body = r.out.trim();
       const clipped = body.length > SUMMARY_MAX ? `…(first ${body.length - SUMMARY_MAX} chars cut)\n${body.slice(-SUMMARY_MAX)}` : body;
       const head = `model ${v.model} (${v.profile}${v.outcome === "alternative" ? ", alternative" : ""}) · ${Math.round((Date.now() - t0) / 1000)}s · exit ${r.code ?? r.sig}`;
-      return { text: `${head}\n\n${clipped || "(no output)"}${r.code ? `\n\nstderr:\n${r.err.slice(-1500)}` : ""}`, isError: !!r.code };
+      const failed = r.code !== 0; // null when killed by a signal (timeout): that is a failure too
+      return { text: `${head}\n\n${clipped || "(no output)"}${failed ? `\n\nstderr:\n${r.err.slice(-1500)}` : ""}`, isError: failed };
     } finally { await C.release(v.lease_id).catch(() => {}); }
   }
   throw new Error(`unknown tool ${name}`);

@@ -123,7 +123,14 @@ export class Scheduler extends EventEmitter {
   }
 
   heartbeat(id) { const l = this.store.lease(id); if (!l) return null; this.store.touchLease(id, this.now()); return this.view(this.store.lease(id)); }
-  release(id) { const l = this.store.lease(id); if (!l) return null; this.store.putLease({ ...l, status: "released", last: this.now() }); return { lease_id: id, status: "released" }; }
+  release(id) {
+    const l = this.store.lease(id);
+    if (!l) return null;
+    this.store.putLease({ ...l, status: "released", last: this.now() });
+    // A released request must not be acted on later: cancel its pending approval, if any.
+    for (const a of this.store.approvals("pending")) if (a.lease === id) this.store.decide(a.id, "cancelled", "release");
+    return { lease_id: id, status: "released" };
+  }
 
   // Gateway hit with a lease token: counts as activity.
   touchByToken(token) {
@@ -137,8 +144,14 @@ export class Scheduler extends EventEmitter {
   async decide(approvalId, allow, by = "api") {
     const a = this.store.approval(approvalId);
     if (!a || a.status !== "pending") return { error: "no pending approval with that id" };
-    this.store.decide(a.id, allow ? "allowed" : "denied", by);
     const l = this.store.lease(a.lease);
+    if (l && l.status !== "approval") {
+      // The requester gave up (released, expired) while the human was deciding: approving now would switch for nobody.
+      this.store.decide(a.id, "cancelled", by);
+      this.event("approval", `approval ${a.id} cancelled: lease ${l.id} is ${l.status}`, { approval: a.id });
+      return { approval: a.id, status: "cancelled", reason: `lease ${l.id} is ${l.status}` };
+    }
+    this.store.decide(a.id, allow ? "allowed" : "denied", by);
     this.event("approval", `${allow ? "allowed" : "denied"} by ${by}: ${a.text}`, { approval: a.id });
     if (!l) return { approval: a.id, status: allow ? "allowed" : "denied" };
     if (!allow) { this.store.putLease({ ...l, status: "conflict", outcome: { ...l.outcome, outcome: "conflict", decided: "denied" } }); return { approval: a.id, status: "denied" }; }

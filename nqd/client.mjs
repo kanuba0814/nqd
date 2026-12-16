@@ -1,5 +1,5 @@
 // Small client for the nqd API, used by nq (laptop and server), the Telegram bridge and the MCP server.
-//   NQD_URL   default http://127.0.0.1:8090 (debian-ai over tailnet)
+//   NQD_URL   default http://127.0.0.1:8090 (from another machine: the server's tailnet address)
 //   token     $NQD_TOKEN or var/nqd/token (admin), client token var/nqd/client-token (gateway only)
 import fs from "node:fs";
 import path from "node:path";
